@@ -11,24 +11,49 @@ pluginManagement {
 }
 
 plugins {
-    id("dev.kikugie.stonecutter") version "0.9.4"
-    id("dev.kikugie.loom-back-compat") version "0.3"
-    id("dev.kikugie.fletching-table") version "0.1.0-alpha.23" apply false
+    id("dev.kikugie.stonecutter") version "0.10.1"
+    id("dev.kikugie.loom-back-compat") version "0.4.3"
     id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
+}
+
+dependencyResolutionManagement {
+    repositories {
+        maven("https://maven.kikugie.dev/snapshots/") { name = "KikuGie Snapshots" }
+    }
+
+    versionCatalogs {
+        create("ft") { from("dev.kikugie.fletching-table:fletching-table.catalog:0.2.0-beta.3") }
+    }
 }
 
 stonecutter {
     create(rootProject) {
-        fun match(version: String, loaders: List<String>) = loaders
-            .forEach { version("$version-$it", version).buildscript("build.$it.gradle.kts") }
+        fun match(project: String, vararg loaders: String, version: String = project) {
+            for (loader in loaders) version("$project-$loader", version).buildscript("build.$loader.gradle.kts")
+        }
 
-        match("26.1", loaders = listOf("fabric", "neoforge"))
-        match("1.21.11", loaders = listOf("fabric", "neoforge"))
-        match("1.21.9", loaders = listOf("fabric", "neoforge"))
-        match("1.21.6", loaders = listOf("fabric", "neoforge"))
-
-        vcsVersion = "26.1-fabric"
+        match("26.4", "fabric" /*, "neoforge"*/)
+        match("26.3", "fabric" /*, "neoforge"*/)
+        match("26.2", "fabric" /*, "neoforge"*/)
+        match("26.1", "fabric" /*, "neoforge"*/)
     }
 }
+
+gradle.lifecycle.beforeProject {
+    repositories {
+        /**
+         * Restricts dependency search of the given [groups] to the [maven URL][url],
+         * improving the setup speed.
+         */
+        fun strictMaven(url: String, alias: String, vararg groups: String) = exclusiveContent {
+            forRepository { maven(url) { name = alias } }
+            filter { groups.forEach(::includeGroup) }
+        }
+        strictMaven("https://www.cursemaven.com", "CurseForge", "curse.maven")
+        strictMaven("https://api.modrinth.com/maven", "Modrinth", "maven.modrinth")
+        strictMaven("https://maven.kikugie.dev/snapshots", "KikuGie Snapshots", "dev.kikugie.fletching-table")
+    }
+}
+
 
 rootProject.name = "locator-border"

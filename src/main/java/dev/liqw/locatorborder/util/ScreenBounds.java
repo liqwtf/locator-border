@@ -84,7 +84,6 @@ public class ScreenBounds {
 
         var override = this.waypoint.id().left()
                 .map(minecraft.getConnection()::getPlayerInfo)
-                //~ if <1.21.7 'name()' -> 'getName()'
                 .map(info -> config.overrideCache.get(info.getProfile().name().toLowerCase()));
 
         boolean alwaysFocused = this.waypoint != null && override

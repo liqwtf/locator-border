@@ -1,15 +1,14 @@
-@file:OptIn(StonecutterExperimentalAPI::class)
-
-import dev.kikugie.stonecutter.StonecutterExperimentalAPI
+import me.modmuss50.mpp.ReleaseType
 
 plugins {
     id("dev.kikugie.loom-back-compat")
-    id("dev.kikugie.fletching-table")
     id("me.modmuss50.mod-publish-plugin")
+    alias(ft.plugins.default)
+    alias(ft.plugins.fabric)
 }
 
-version = "${property("mod.version")}+${sc.current.version}-fabric"
-base.archivesName = property("mod.id") as String
+version = "${property("mod.version")}+${sc.current.version}"
+base.archivesName = "${sc.properties["mod.id"]}-fabric"
 
 val requiredJava: JavaVersion = when {
     sc.current.parsed >= "26.1" -> JavaVersion.VERSION_25
@@ -23,17 +22,41 @@ val requiredJava: JavaVersion = when {
 val compatibleVersions: List<String> = sc.properties.rawOrNull("publish_versions")
     ?.asList().orEmpty().map { it.toString() }
 
+loom {
+    fabricModJsonPath = rootProject.file("src/main/resources/fabric.mod.json")
+
+    decompilerOptions.named("vineflower") {
+        options.put("mark-corresponding-synthetics", "1")
+    }
+
+//    runConfigs.all {
+//        preferGradleTask = true
+//        generateRunConfig = true
+//        runDirectory = rootProject.file("run")
+//        jvmArguments.add("-Dmixin.debug.export=true")
+//    }
+}
+
+    fletchingTable {
+        mixins.configure(sourceSets.main) {
+            mixin("locator-border.mixins.json")
+        }
+
+        fabric.configure(sourceSets.main) {}
+        lang.configure(sourceSets.main) {}
+    }
+
+
 repositories {
     fun strictMaven(url: String, alias: String, vararg groups: String) = exclusiveContent {
         forRepository { maven(url) { name = alias } }
         filter { groups.forEach(::includeGroup) }
     }
 
-    strictMaven("https://www.cursemaven.com", "CurseForge", "curse.maven")
     strictMaven("https://api.modrinth.com/maven", "Modrinth", "maven.modrinth")
 
-    maven("https://maven.terraformersmc.com/releases") { name = "Terraformers" } // Mod Menu
-    maven("https://maven.shedaniel.me") { name = "shedaniel" } // Cloth Config
+    maven("https://maven.shedaniel.me") { name = "shedaniel" }
+    maven("https://maven.terraformersmc.com/releases") { name = "Terraformers" }
 }
 
 dependencies {
@@ -42,32 +65,13 @@ dependencies {
     }
 
     minecraft("com.mojang:minecraft:${sc.current.version}")
-    loomx.applyMojangMappings() // Applies mappings to obfuscated versions
+    loomx.applyMojangMappings()
 
     modImplementation("net.fabricmc:fabric-loader:${property("loader_version")}")
     fapi("fabric-lifecycle-events-v1", "fabric-resource-loader-v0", "fabric-content-registries-v0")
 
     modImplementation("me.shedaniel.cloth:cloth-config-fabric:${property("cloth_config_version")}")
     modImplementation("com.terraformersmc:modmenu:${property("mod_menu_version")}")
-}
-
-loom {
-    fabricModJsonPath = rootProject.file("src/main/resources/fabric.mod.json") // Useful for interface injection
-
-    decompilerOptions.named("vineflower") {
-        options.put("mark-corresponding-synthetics", "1") // Adds names to lambdas - useful for mixins
-    }
-
-    runConfigs.all {
-        vmArgs("-Dmixin.debug.export=true")
-        runDir = "../../run"
-    }
-}
-
-fletchingTable {
-    lang.create("main") {
-        patterns.add("assets/locator-border/lang/**")
-    }
 }
 
 java {
@@ -82,9 +86,12 @@ java {
 }
 
 tasks {
-    processResources {
-        exclude("**/neoforge.mods.toml")
+    withType<ProcessResources>().configureEach {
+        val mixinJava = "JAVA_${requiredJava.majorVersion}"
+        filesMatching("*.mixins.json") { expand("java" to mixinJava) }
+    }
 
+    processResources {
         fun MutableMap<String, String>.register(key: String, property: String) {
             val value: String = sc.properties[property]
             inputs.property(key, value)
@@ -93,6 +100,8 @@ tasks {
 
         val properties = buildMap {
             put("version", project.version.toString())
+            register("name", "mod.name" )
+            register("id", "mod.id")
             register("description", "mod.description")
             register("sources", "mod.sources_url")
             register("issues", "mod.issues_url")
@@ -102,8 +111,7 @@ tasks {
 
         filesMatching("fabric.mod.json") { expand(properties) }
 
-        val mixinJava = "JAVA_${requiredJava.majorVersion}"
-        filesMatching("*.mixins.json") { expand("java" to mixinJava) }
+        exclude("META-INF/neoforge.mods.toml")
     }
 
     register<Copy>("buildAndCollect") {
@@ -116,38 +124,51 @@ tasks {
 }
 
 publishMods {
-    val token = object {
-        val modrinth = findProperty("MODRINTH_TOKEN") as? String
-        val curseforge = findProperty("CURSEFORGE_TOKEN") as? String
+    val publish = object {
+        val modrinth: Boolean = sc.properties.getAs("publish.modrinth")
+        val curseforge: Boolean = sc.properties.getAs("publish.curseforge")
+        val github: Boolean = sc.properties.getAs("publish.github")
     }
 
-    dryRun = token.modrinth == null || token.curseforge == null
+    val token = object {
+        val modrinth = env.fetchOrNull("MODRINTH_TOKEN")
+        val curseforge = env.fetchOrNull("CURSEFORGE_TOKEN")
+        val github = env.fetchOrNull("GITHUB_TOKEN")
+    }
 
-    file = loomx.modJar.map { it.archiveFile.get() }
-    additionalFiles.from(loomx.modSourcesJar.map { it.archiveFile.get() })
-    displayName = "Locator Border ${property("mod.version")} for Fabric ${sc.current.version}"
-    version = project.version.toString()
-    changelog = rootProject.file("CHANGELOG.md").readText()
-    type = STABLE
+    dryRun = sc.properties.getAs<Boolean>("publish.dry_run")
+            || (publish.modrinth && token.modrinth == null)
+            || (publish.curseforge && token.curseforge == null)
+            || (publish.github && token.github == null)
+
+    type = ReleaseType.of(sc.properties["publish.status"])
+    file = loomx.modJar.flatMap { it.archiveFile }
+    additionalFiles.from(loomx.modSourcesJar.flatMap { it.archiveFile })
+    displayName = "${sc.properties["mod.name"]} ${sc.properties["mod.version"]} for Fabric ${sc.current.version}"
+    changelog = providers.fileContents(rootProject.layout.projectDirectory.file("CHANGELOG.md")).asText
     modLoaders.add("fabric")
 
-    modrinth {
-        projectId = property("publish.modrinth") as String
+    if (publish.modrinth) modrinth {
+        projectId = sc.properties["publish.modrinth_id"]
+        accessToken = token.modrinth
         minecraftVersions.addAll(compatibleVersions)
         requires("fabric-api", "cloth-config")
         optional("modmenu")
-
-        accessToken = token.modrinth
     }
 
-    curseforge {
-        projectId = property("publish.curseforge") as String
+    if (publish.curseforge) curseforge {
+        projectId = sc.properties["publish.curseforge_id"]
+        accessToken = token.curseforge
         minecraftVersions.addAll(compatibleVersions)
         javaVersions.add(requiredJava)
-        clientRequired = true
+        client = true
         requires("fabric-api", "cloth-config")
         optional("modmenu")
+    }
 
-        accessToken = token.curseforge
+
+    if (publish.github) github {
+        accessToken = token.github
+        parent(rootProject.tasks.named("publishGithub"))
     }
 }

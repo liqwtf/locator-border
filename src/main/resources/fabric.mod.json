@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "name": "Locator Border",
-  "id": "locator-border",
+  "name": "${name}",
+  "id": "${id}",
   "description": "${description}",
   "version": "${version}",
   "authors": [ "liqw" ],
@@ -10,12 +10,9 @@
     "issues": "${issues}"
   },
   "license": "MIT",
-  "icon": "assets/locator-border/icon.png",
+  "icon": "assets/${id}/icon.png",
   "environment": "client",
   "entrypoints": {
-    "client": [
-      "dev.liqw.locatorborder.LocatorBorder"
-    ],
     "modmenu": [
       "dev.liqw.locatorborder.config.ModMenuIntegration"
     ]

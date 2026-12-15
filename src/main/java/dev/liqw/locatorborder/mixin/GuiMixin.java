@@ -28,11 +28,7 @@ public abstract class GuiMixin {
         return original;
     }
 
-    //? fabric {
-    //~ if <26 'extractHotbarAndDecorations' -> 'renderHotbarAndDecorations'
     @Inject(method = "extractHotbarAndDecorations", at = @At("TAIL"))
-    //? } else
-    //@Inject(method = "renderContextualInfoBar", at = @At("HEAD"), cancellable = true)
     public void renderLocatorBorder(GuiGraphicsExtractor graphics, DeltaTracker delta, CallbackInfo ci) {
         LocatorBorderConfig config = LocatorBorder.getConfig();
 
@@ -41,12 +37,10 @@ public abstract class GuiMixin {
                 this.renderer = new LocatorBarRenderer(this.minecraft);
             }
 
-            //~ if <26 'renderer.extractRenderState' -> 'renderer.render'
             this.renderer.extractRenderState(graphics, delta);
         }
     }
 
-    //~ if <26 'extractRenderState' -> 'render'
     @Inject(method = "extractRenderState", at = @At("TAIL"))
     public void renderCardinalDirections(GuiGraphicsExtractor graphics, DeltaTracker delta, CallbackInfo ci) {
         LocatorBorderConfig config = LocatorBorder.getConfig();
@@ -65,7 +59,6 @@ public abstract class GuiMixin {
             Font font = this.minecraft.font;
 
             bounds.project(point.angle() - yaw, (g, state) -> {
-                //~ if <26 'centeredText' -> 'drawCenteredString'
                 g.centeredText(font, point.label(), 0, -font.lineHeight / 2, state.setAlpha(point.getColor()));
             });
         }

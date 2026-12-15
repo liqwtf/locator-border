@@ -12,12 +12,9 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
-//~ if >1.21.7 'client.resources' -> 'world.entity.player'
 import net.minecraft.world.entity.player.PlayerSkin;
 import net.minecraft.world.level.Level;
-//? if >1.21.7 {
 import net.minecraft.world.waypoints.PartialTickSupplier;
-//? }
 import net.minecraft.world.waypoints.TrackedWaypoint;
 
 import java.util.Optional;
@@ -50,7 +47,7 @@ public class WaypointIcon {
         return BASE_DOT_SIZE;
     }
 
-    public void render(GuiGraphicsExtractor graphics, ScreenBounds.RenderState state, Entity cameraEntity, TrackedWaypoint waypoint /*? if >1.21.7 {*/ , PartialTickSupplier tickSupplier /*? }*/) {
+    public void render(GuiGraphicsExtractor graphics, ScreenBounds.RenderState state, Entity cameraEntity, TrackedWaypoint waypoint, PartialTickSupplier tickSupplier) {
         UUID uuid = waypoint.id().left().orElse(null);
         PlayerInfo player = uuid != null ? minecraft.getConnection().getPlayerInfo(uuid) : null;
         boolean renderPlayerFace = config.waypoint.playerFace.enabled && uuid != null;
@@ -73,12 +70,10 @@ public class WaypointIcon {
                 case Shadow -> {
                     int offset = (int) ((float) SHADOW_OFFSET * scale);
 
-                    //~ if <26 'extractRenderState' -> 'draw'
                     PlayerFaceExtractor.extractRenderState(graphics, skin, -size / 2 + offset, -size / 2 + offset, size, state.setAlpha(darken(outlineColor, SHADOW_BRIGHTNESS)));
                 }
             }
 
-            //~ if <26 'extractRenderState' -> 'draw'
             PlayerFaceExtractor.extractRenderState(graphics, skin, -size / 2, -size / 2, size, state.setAlpha(0xFFFFFFFF));
         } else {
             WaypointStyle style = minecraft.getWaypointStyles().get(waypoint.icon().style);
@@ -91,7 +86,6 @@ public class WaypointIcon {
         boolean showDistance = config.waypoint.focus.labels.distance;
 
         if ((showName || showDistance) && state.animationProgress() > 0f) {
-            //~ if <1.21.7 'name()' -> 'getName()'
             String nameText = showName ? player.getProfile().name() : null;
             String distanceText = showDistance ? (int) distance + "m" : null;
 
@@ -99,7 +93,7 @@ public class WaypointIcon {
         }
 
         Level level = cameraEntity.level();
-        TrackedWaypoint.PitchDirection pitchDirection = waypoint.pitchDirectionToCamera(level, this.minecraft.gameRenderer /*? if >1.21.7 {*/ , tickSupplier /*? }*/);
+        TrackedWaypoint.PitchDirection pitchDirection = waypoint.pitchDirectionToCamera(level, this.minecraft.gameRenderer, tickSupplier);
 
         if (config.waypoint.arrows && pitchDirection != TrackedWaypoint.PitchDirection.NONE) {
             Identifier arrowSprite = (pitchDirection == TrackedWaypoint.PitchDirection.DOWN) ? LOCATOR_BAR_ARROW_DOWN : LOCATOR_BAR_ARROW_UP;
@@ -140,7 +134,6 @@ public class WaypointIcon {
     }
 
     private Optional<Integer> getOverrideColor(TrackedWaypoint waypoint) {
-        //~ if <1.21.7 'name()' -> 'getName()'
         return waypoint.id().left().map(minecraft.getConnection()::getPlayerInfo).map(info -> config.overrideCache.get(info.getProfile().name().toLowerCase())).map(o -> 0xFF000000 | o.color);
     }
 
@@ -153,7 +146,6 @@ public class WaypointIcon {
                     ));
             case Team -> waypoint.id().left()
                     .map(minecraft.getConnection()::getPlayerInfo)
-                    //~ if <1.21.7 'name()' -> 'getName()'
                     .map(info -> minecraft.level.getScoreboard().getPlayersTeam(info.getProfile().name()))
                     .map(team -> team.getColor().getColor())
                     .map(color -> 0xFF000000 | color)
@@ -209,14 +201,12 @@ public class WaypointIcon {
 
         if (name != null) {
             int x = anchorX + (maxWidth - nameWidth) / 2;
-            //~ if <26 'text' -> 'drawString'
             graphics.text(minecraft.font, name, x, anchorY + yOffset, state.setAlpha(0xFFFFFFFF, alpha));
             yOffset += lineHeight + lineSpacing;
         }
 
         if (distanceText != null) {
             int x = anchorX + (maxWidth - distanceWidth) / 2;
-            //~ if <26 'text' -> 'drawString'
             graphics.text(minecraft.font, distanceText, x, anchorY + yOffset, state.setAlpha(0xFFAAAAAA, alpha));
         }
     }
