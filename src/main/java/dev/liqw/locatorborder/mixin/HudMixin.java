@@ -1,15 +1,17 @@
 package dev.liqw.locatorborder.mixin;
 
 import dev.liqw.locatorborder.LocatorBorder;
-import dev.liqw.locatorborder.config.LocatorBorderConfig;
+import dev.liqw.locatorborder.config.LocatorBorderConfigAuto;
 import dev.liqw.locatorborder.util.CardinalDirections;
 import dev.liqw.locatorborder.util.ScreenBounds;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.contextualbar.LocatorBarRenderer;
+//~ if <26.2 'Hud' -> 'Gui'
+import net.minecraft.client.gui.Hud;
+//~ if <26.2 'LocatorBar' -> 'LocatorBarRenderer'
+import net.minecraft.client.gui.contextualbar.LocatorBar;
 import net.minecraft.world.entity.Entity;
 import org.spongepowered.asm.mixin.*;
 import org.spongepowered.asm.mixin.injection.At;
@@ -17,35 +19,39 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-@Mixin(Gui.class)
-public abstract class GuiMixin {
+//~ if <26.2 'Hud' -> 'Gui'
+@Mixin(Hud.class)
+public abstract class HudMixin {
     @Shadow @Final private Minecraft minecraft;
-    @Unique private LocatorBarRenderer renderer;
+    //~ if <26.2 'LocatorBar' -> 'LocatorBarRenderer'
+    @Unique private LocatorBar renderer;
 
-    @ModifyVariable(method = "nextContextualInfoState", at = @At("STORE"), ordinal = 0)
-    public boolean forceLocatorStateOff(boolean original) {
+    @ModifyVariable(method = "nextContextualInfoState", at = @At("STORE"), name = "canShowLocatorInfo")
+    public boolean forceLocatorStateOff(boolean canShowLocatorInfo) {
         if (LocatorBorder.getConfig().enabled) return false;
-        return original;
+        return canShowLocatorInfo;
     }
 
     @Inject(method = "extractHotbarAndDecorations", at = @At("TAIL"))
-    public void renderLocatorBorder(GuiGraphicsExtractor graphics, DeltaTracker delta, CallbackInfo ci) {
-        LocatorBorderConfig config = LocatorBorder.getConfig();
+    public void renderLocatorBorder(GuiGraphicsExtractor graphics, /*? if <26.4 {*//*DeltaTracker deltaTracker, *//*? }*/ CallbackInfo ci) {
+        LocatorBorderConfigAuto config = LocatorBorder.getConfig();
 
         if (config.enabled && this.minecraft.player != null && this.minecraft.player.connection.getWaypointManager().hasWaypoints()) {
             if (this.renderer == null) {
-                this.renderer = new LocatorBarRenderer(this.minecraft);
+                //~ if <26.2 'LocatorBar' -> 'LocatorBarRenderer'
+                this.renderer = new LocatorBar(this.minecraft);
             }
 
-            this.renderer.extractRenderState(graphics, delta);
+            this.renderer.extractRenderState(graphics /*? if <26.4 {*//*, deltaTracker*//*? }*/);
         }
     }
 
     @Inject(method = "extractRenderState", at = @At("TAIL"))
-    public void renderCardinalDirections(GuiGraphicsExtractor graphics, DeltaTracker delta, CallbackInfo ci) {
-        LocatorBorderConfig config = LocatorBorder.getConfig();
+    public void renderCardinalDirections(GuiGraphicsExtractor graphics, /*? if <26.4 {*//*DeltaTracker deltaTracker, *//*? }*/ CallbackInfo ci) {
+        LocatorBorderConfigAuto config = LocatorBorder.getConfig();
 
-        if (!config.enabled || this.minecraft.options.hideGui || !config.compass.enabled) return;
+        //~ if <26.2 'gui.hud.isHidden()' -> 'options.hideGui'
+        if (!config.enabled || this.minecraft.gui.hud.isHidden() || !config.compass.enabled) return;
 
         Entity cameraEntity = this.minecraft.getCameraEntity();
         if (cameraEntity == null) return;

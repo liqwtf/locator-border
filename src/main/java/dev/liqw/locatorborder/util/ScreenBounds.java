@@ -1,9 +1,8 @@
 package dev.liqw.locatorborder.util;
 
-import dev.liqw.locatorborder.config.LocatorBorderConfig;
+import dev.liqw.locatorborder.config.LocatorBorderConfigAuto;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.util.Mth;
 import net.minecraft.world.waypoints.TrackedWaypoint;
 
 import java.util.HashMap;
@@ -19,17 +18,17 @@ public class ScreenBounds {
 
     private final Minecraft minecraft;
     private final GuiGraphicsExtractor graphics;
-    private final LocatorBorderConfig config;
+    private final LocatorBorderConfigAuto config;
     private TrackedWaypoint waypoint;
 
-    public ScreenBounds(Minecraft minecraft, GuiGraphicsExtractor graphics, LocatorBorderConfig config, TrackedWaypoint waypoint) {
+    public ScreenBounds(Minecraft minecraft, GuiGraphicsExtractor graphics, LocatorBorderConfigAuto config, TrackedWaypoint waypoint) {
         this.minecraft = minecraft;
         this.graphics = graphics;
         this.config = config;
         this.waypoint = waypoint;
     }
 
-    public ScreenBounds(Minecraft minecraft, GuiGraphicsExtractor graphics, LocatorBorderConfig config) {
+    public ScreenBounds(Minecraft minecraft, GuiGraphicsExtractor graphics, LocatorBorderConfigAuto config) {
         this.minecraft = minecraft;
         this.graphics = graphics;
         this.config = config;
@@ -67,11 +66,11 @@ public class ScreenBounds {
         float dist = Math.abs(posX - centerX()) - HOTBAR_WIDTH / 2f;
         if (!config.animations) return dist > 0f ? 1f : 0f;
 
-        return Mth.clamp(dist / HOTBAR_FADE_BUFFER, 0f, 1f);
+        return Math.clamp(dist / HOTBAR_FADE_BUFFER, 0f, 1f);
     }
 
     private static float smoothstep(float t) {
-        t = Mth.clamp(t, 0f, 1f);
+        t = Math.clamp(t, 0f, 1f);
         return t * t * (3f - 2f * t);
     }
 
@@ -175,7 +174,7 @@ public class ScreenBounds {
         }
 
         public int setAlpha(int color, float extraAlpha) {
-            float combined = alpha * Mth.clamp(extraAlpha, 0f, 1f);
+            float combined = alpha * Math.clamp(extraAlpha, 0f, 1f);
             return (color & 0x00FFFFFF) | ((int) (((color >> 24) & 0xFF) * combined) << 24);
         }
     }

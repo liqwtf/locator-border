@@ -1,6 +1,7 @@
 package dev.liqw.locatorborder;
 
 import dev.liqw.locatorborder.config.LocatorBorderConfig;
+import dev.liqw.locatorborder.config.LocatorBorderConfigAuto;
 import me.shedaniel.autoconfig.AutoConfig;
 import me.shedaniel.autoconfig.ConfigHolder;
 import me.shedaniel.autoconfig.serializer.GsonConfigSerializer;
@@ -13,15 +14,15 @@ public class LocatorBorder {
     public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
 
     public static void initialize() {
-        ConfigHolder<LocatorBorderConfig> holder = AutoConfig.register(LocatorBorderConfig.class, GsonConfigSerializer::new);
+        ConfigHolder<LocatorBorderConfigAuto> holder = AutoConfig.register(LocatorBorderConfigAuto.class, GsonConfigSerializer::new);
 
-        holder.registerSaveListener(((configHolder, config) -> {
+        holder.registerSaveListener(((_, config) -> {
             config.validatePostLoad();
             return InteractionResult.SUCCESS;
         }));
     }
 
-    public static LocatorBorderConfig getConfig() {
-        return AutoConfig.getConfigHolder(LocatorBorderConfig.class).getConfig();
+    public static LocatorBorderConfigAuto getConfig() {
+        return AutoConfig.getConfigHolder(LocatorBorderConfigAuto.class).getConfig();
     }
 }

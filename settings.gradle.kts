@@ -27,33 +27,20 @@ dependencyResolutionManagement {
 }
 
 stonecutter {
-    create(rootProject) {
-        fun match(project: String, vararg loaders: String, version: String = project) {
-            for (loader in loaders) version("$project-$loader", version).buildscript("build.$loader.gradle.kts")
-        }
-
-        match("26.4", "fabric" /*, "neoforge"*/)
-        match("26.3", "fabric" /*, "neoforge"*/)
-        match("26.2", "fabric" /*, "neoforge"*/)
-        match("26.1", "fabric" /*, "neoforge"*/)
-    }
+    create(rootProject, file("versions.yaml"))
 }
 
 gradle.lifecycle.beforeProject {
     repositories {
-        /**
-         * Restricts dependency search of the given [groups] to the [maven URL][url],
-         * improving the setup speed.
-         */
         fun strictMaven(url: String, alias: String, vararg groups: String) = exclusiveContent {
             forRepository { maven(url) { name = alias } }
             filter { groups.forEach(::includeGroup) }
         }
+
         strictMaven("https://www.cursemaven.com", "CurseForge", "curse.maven")
         strictMaven("https://api.modrinth.com/maven", "Modrinth", "maven.modrinth")
         strictMaven("https://maven.kikugie.dev/snapshots", "KikuGie Snapshots", "dev.kikugie.fletching-table")
     }
 }
 
-
-rootProject.name = "locator-border"
+rootProject.name = "Locator Border"

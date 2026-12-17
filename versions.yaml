@@ -1,0 +1,17 @@
+$schema: "https://stonecutter.kikugie.dev/settings-schema/latest.json"
+
+vcs: "26.4-fabric"
+
+versions:
+  - project: "26.4-fabric"
+    version: "26.4"
+    buildscript: "build.fabric.gradle.kts"
+  - project: "26.3-fabric"
+    version: "26.3"
+    buildscript: "build.fabric.gradle.kts"
+  - project: "26.2-fabric"
+    version: "26.2"
+    buildscript: "build.fabric.gradle.kts"
+  - project: "26.1-fabric"
+    version: "26.1"
+    buildscript: "build.fabric.gradle.kts"

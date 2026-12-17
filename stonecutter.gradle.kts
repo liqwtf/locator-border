@@ -24,22 +24,20 @@ stonecutter parameters {
 }
 
 publishMods {
-    val token = object {
-        val github = env.fetchOrNull("GITHUB_TOKEN")
-    }
-    dryRun = token.github == null || sc.properties.getAs<Boolean>("publish.dry_run")
+    val token = env.fetchOrNull("GITHUB_TOKEN")
 
+    dryRun = token == null || sc.properties.getAs<Boolean>("publish.dry_run")
     type = ReleaseType.STABLE
     version = sc.properties["mod.version"]
     displayName = "${sc.properties["mod.name"]} ${sc.properties["mod.version"]}"
     changelog = providers.fileContents(layout.projectDirectory.file("CHANGELOG.md")).asText
 
     github {
-        accessToken = token.github
-        repository = "liqwtf/locator-border"
+        repository = sc.properties["publish.github_repo"]
         commitish = "master"
         tagName = "v${sc.properties["mod.version"]}"
         allowEmptyFiles = true
+        accessToken = token
     }
 }
 

@@ -2,7 +2,7 @@ package dev.liqw.locatorborder.mixin;
 
 import com.mojang.datafixers.util.Either;
 import dev.liqw.locatorborder.LocatorBorder;
-import dev.liqw.locatorborder.config.LocatorBorderConfig;
+import dev.liqw.locatorborder.config.LocatorBorderConfigAuto;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.waypoints.ClientWaypointManager;
 import net.minecraft.world.entity.Entity;
@@ -29,7 +29,7 @@ public abstract class ClientWaypointManagerMixin {
     private void populateWaypointsMap(Entity fromEntity, Consumer<TrackedWaypoint> consumer, CallbackInfo ci) {
         if (!(fromEntity.level() instanceof ClientLevel level)) return;
 
-        LocatorBorderConfig config = LocatorBorder.getConfig();
+        LocatorBorderConfigAuto config = LocatorBorder.getConfig();
 
         if (config.forceWaypoints) {
             for (Player player : level.players()) {

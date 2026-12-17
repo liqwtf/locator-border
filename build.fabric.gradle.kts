@@ -7,45 +7,8 @@ plugins {
     alias(ft.plugins.fabric)
 }
 
-version = "${property("mod.version")}+${sc.current.version}"
-base.archivesName = "${sc.properties["mod.id"]}-fabric"
-
-val requiredJava: JavaVersion = when {
-    sc.current.parsed >= "26.1" -> JavaVersion.VERSION_25
-    sc.current.parsed >= "1.20.5" -> JavaVersion.VERSION_21
-    sc.current.parsed >= "1.18" -> JavaVersion.VERSION_17
-    sc.current.parsed >= "1.17" -> JavaVersion.VERSION_16
-    else -> JavaVersion.VERSION_1_8
-}
-
-// This can be used for publishing on Modrinth and Curseforge
-val compatibleVersions: List<String> = sc.properties.rawOrNull("publish_versions")
-    ?.asList().orEmpty().map { it.toString() }
-
-loom {
-    fabricModJsonPath = rootProject.file("src/main/resources/fabric.mod.json")
-
-    decompilerOptions.named("vineflower") {
-        options.put("mark-corresponding-synthetics", "1")
-    }
-
-//    runConfigs.all {
-//        preferGradleTask = true
-//        generateRunConfig = true
-//        runDirectory = rootProject.file("run")
-//        jvmArguments.add("-Dmixin.debug.export=true")
-//    }
-}
-
-    fletchingTable {
-        mixins.configure(sourceSets.main) {
-            mixin("locator-border.mixins.json")
-        }
-
-        fabric.configure(sourceSets.main) {}
-        lang.configure(sourceSets.main) {}
-    }
-
+version = "${property("mod.version")}+${sc.current.version}-fabric"
+base.archivesName = "${sc.properties["mod.id"]}"
 
 repositories {
     fun strictMaven(url: String, alias: String, vararg groups: String) = exclusiveContent {
@@ -72,6 +35,47 @@ dependencies {
 
     modImplementation("me.shedaniel.cloth:cloth-config-fabric:${property("cloth_config_version")}")
     modImplementation("com.terraformersmc:modmenu:${property("mod_menu_version")}")
+}
+
+val requiredJava: JavaVersion = when {
+    sc.current.parsed >= "26.1" -> JavaVersion.VERSION_25
+    sc.current.parsed >= "1.20.5" -> JavaVersion.VERSION_21
+    sc.current.parsed >= "1.18" -> JavaVersion.VERSION_17
+    sc.current.parsed >= "1.17" -> JavaVersion.VERSION_16
+    else -> JavaVersion.VERSION_1_8
+}
+
+// This can be used for publishing on Modrinth and Curseforge
+val compatibleVersions: List<String> = sc.properties.rawOrNull("publish_versions")
+    ?.asList().orEmpty().map { it.toString() }
+
+loom {
+    fabricModJsonPath = rootProject.file("src/main/resources/fabric.mod.json")
+
+    decompilerOptions.named("vineflower") {
+        options.put("mark-corresponding-synthetics", "1")
+    }
+
+    runConfigs.all {
+        preferGradleTask = true
+        generateRunConfig = true
+        runDirectory = rootProject.file("run")
+        jvmArguments.add("-Dmixin.debug.export=true")
+    }
+}
+
+fletchingTable {
+    mixins.configure(sourceSets.main) {
+        mixin("locator-border.mixins.json") {
+            env("CLIENT")
+        }
+    }
+
+    fabric.configure(sourceSets.main) {
+        entrypoint("modmenu", "com.terraformersmc.modmenu.api.ModMenuApi")
+    }
+
+    lang.configure(sourceSets.main) {}
 }
 
 java {

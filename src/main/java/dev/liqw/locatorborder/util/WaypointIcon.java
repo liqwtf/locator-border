@@ -1,19 +1,23 @@
 package dev.liqw.locatorborder.util;
 
-import dev.liqw.locatorborder.config.LocatorBorderConfig;
+import dev.liqw.locatorborder.config.LocatorBorderConfigAuto;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+//~ if <26.4 'gui.GuiPipeline' -> 'renderer.RenderPipelines'
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.PlayerFaceExtractor;
 import net.minecraft.client.multiplayer.PlayerInfo;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.resources.DefaultPlayerSkin;
 import net.minecraft.client.resources.WaypointStyle;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
+import net.minecraft.util.CommonColors;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.PlayerSkin;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.scores.PlayerTeam;
 import net.minecraft.world.waypoints.PartialTickSupplier;
 import net.minecraft.world.waypoints.TrackedWaypoint;
 
@@ -29,9 +33,9 @@ public class WaypointIcon {
     private static final float SHADOW_BRIGHTNESS = 0.25f;
 
     private final Minecraft minecraft;
-    private final LocatorBorderConfig config;
+    private final LocatorBorderConfigAuto config;
 
-    public WaypointIcon(Minecraft minecraft, LocatorBorderConfig config) {
+    public WaypointIcon(Minecraft minecraft, LocatorBorderConfigAuto config) {
         this.minecraft = minecraft;
         this.config = config;
     }
@@ -74,12 +78,14 @@ public class WaypointIcon {
                 }
             }
 
-            PlayerFaceExtractor.extractRenderState(graphics, skin, -size / 2, -size / 2, size, state.setAlpha(0xFFFFFFFF));
+            PlayerFaceExtractor.extractRenderState(graphics, skin, -size / 2, -size / 2, size, state.setAlpha(CommonColors.WHITE));
         } else {
-            WaypointStyle style = minecraft.getWaypointStyles().get(waypoint.icon().style);
+            //~ if <26.2 'minecraft.gui.hud' -> 'minecraft'
+            WaypointStyle style = minecraft.gui.hud.getWaypointStyles().get(waypoint.icon().style);
             int color = getWaypointColor(waypoint, config.waypoint.color);
 
-            graphics.blitSprite(RenderPipelines.GUI_TEXTURED, style.sprite(distance), -size / 2, -size / 2, size, size, state.setAlpha(color));
+            //~ if <26.4 'GuiPipeline.TEXT' -> 'RenderPipelines.GUI_TEXTURED'
+            graphics.blitSprite(GuiPipeline.TEXT, style.sprite(distance), -size / 2, -size / 2, size, size, state.setAlpha(color));
         }
 
         boolean showName = player != null && config.waypoint.focus.labels.name;
@@ -109,7 +115,8 @@ public class WaypointIcon {
                 yOffset = (pitchDirection == TrackedWaypoint.PitchDirection.DOWN) ? (size / 2 + 2) : (-size / 2 - 5 - 2);
             }
 
-            graphics.blitSprite(RenderPipelines.GUI_TEXTURED, arrowSprite, xOffset, yOffset, 7, 5, state.setAlpha(0xFFFFFFFF));
+            //~ if <26.4 'GuiPipeline.TEXT' -> 'RenderPipelines.GUI_TEXTURED'
+            graphics.blitSprite(GuiPipeline.TEXT, arrowSprite, xOffset, yOffset, 7, 5, state.setAlpha(CommonColors.WHITE));
         }
     }
 
@@ -137,7 +144,7 @@ public class WaypointIcon {
         return waypoint.id().left().map(minecraft.getConnection()::getPlayerInfo).map(info -> config.overrideCache.get(info.getProfile().name().toLowerCase())).map(o -> 0xFF000000 | o.color);
     }
 
-    public int getWaypointColor(TrackedWaypoint waypoint, LocatorBorderConfig.Waypoint.Color source) {
+    public int getWaypointColor(TrackedWaypoint waypoint, LocatorBorderConfigAuto.Waypoint.Color source) {
         return getOverrideColor(waypoint).orElseGet(() -> switch (source) {
             case Waypoint -> waypoint.icon().color.orElseGet(() ->
                     waypoint.id().map(
@@ -147,17 +154,18 @@ public class WaypointIcon {
             case Team -> waypoint.id().left()
                     .map(minecraft.getConnection()::getPlayerInfo)
                     .map(info -> minecraft.level.getScoreboard().getPlayersTeam(info.getProfile().name()))
-                    .map(team -> team.getColor().getColor())
-                    .map(color -> 0xFF000000 | color)
-                    .orElse(0xFFFFFFFF);
+                    .map(PlayerTeam::getColor)
+                    //~ if <26.2 'get().rgb()' -> 'getColor()'
+                    .map(teamColor -> ARGB.opaque(teamColor.get().rgb()))
+                    .orElse(CommonColors.WHITE);
         });
     }
 
-    private int getOutlineColor(TrackedWaypoint waypoint, LocatorBorderConfig.Waypoint.PlayerFace.Outline.Color source) {
+    private int getOutlineColor(TrackedWaypoint waypoint, LocatorBorderConfigAuto.Waypoint.PlayerFace.Outline.Color source) {
         return getOverrideColor(waypoint).orElseGet(() -> switch (source) {
-            case Waypoint -> getWaypointColor(waypoint, LocatorBorderConfig.Waypoint.Color.Waypoint);
-            case Team -> getWaypointColor(waypoint, LocatorBorderConfig.Waypoint.Color.Team);
-            case Black -> 0xFF000000;
+            case Waypoint -> getWaypointColor(waypoint, LocatorBorderConfigAuto.Waypoint.Color.Waypoint);
+            case Team -> getWaypointColor(waypoint, LocatorBorderConfigAuto.Waypoint.Color.Team);
+            case Black -> CommonColors.BLACK;
         });
     }
 
@@ -201,13 +209,13 @@ public class WaypointIcon {
 
         if (name != null) {
             int x = anchorX + (maxWidth - nameWidth) / 2;
-            graphics.text(minecraft.font, name, x, anchorY + yOffset, state.setAlpha(0xFFFFFFFF, alpha));
+            graphics.text(minecraft.font, name, x, anchorY + yOffset, state.setAlpha(CommonColors.WHITE, alpha));
             yOffset += lineHeight + lineSpacing;
         }
 
         if (distanceText != null) {
             int x = anchorX + (maxWidth - distanceWidth) / 2;
-            graphics.text(minecraft.font, distanceText, x, anchorY + yOffset, state.setAlpha(0xFFAAAAAA, alpha));
+            graphics.text(minecraft.font, distanceText, x, anchorY + yOffset, state.setAlpha(CommonColors.WHITE, alpha));
         }
     }
 }
