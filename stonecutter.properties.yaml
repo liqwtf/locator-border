@@ -5,7 +5,7 @@ mod:
   description: "Moves the pesky locator bar to the border of the screen, out of sight!"
   sources_url: "https://github.com/liqwtf/locator-border"
   issues_url: "https://github.com/liqwtf/locator-border/issues"
-  version: "1.2.10"
+  version: "1.3.0"
 
 loomx.loom_version: "1.20-SNAPSHOT"
 
@@ -28,33 +28,28 @@ fabric:
     fabric_api_version: "0.145.1+26.1"
     mod_menu_version: "18.1.0-beta.2"
 
-#neoforge:
-#  "26.1":
-#    minecraft_version: "[26.1,26.2)"
-#    loader_version: "26.1.0.19-beta"
-
 "26.4":
+  cloth_config_version: "26.4.173"
   publish_versions:
     - "26.4"
-  cloth_config_version: "26.4.173"
 "26.3":
+  cloth_config_version: "26.3.172"
   publish_versions:
     - "26.3"
-  cloth_config_version: "26.3.172"
 "26.2":
+  cloth_config_version: "26.2.171"
   publish_versions:
     - "26.2"
-  cloth_config_version: "26.2.171"
 "26.1":
+  cloth_config_version: "26.1.170"
   publish_versions:
     - "26.1"
     - "26.1.1"
     - "26.1.2"
-  cloth_config_version: "26.1.170"
 
 publish:
   status: "stable"
-  dry_run: false
+  dry_run: true
   modrinth_id: "GFeIwdiw"
   modrinth: true
   curseforge_id: "1491934"

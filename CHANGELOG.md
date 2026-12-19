@@ -1,0 +1,4 @@
+- Updated config menu
+  - New options
+  - Disable unavailable options
+  - More customization

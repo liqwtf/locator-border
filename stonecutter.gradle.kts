@@ -17,10 +17,6 @@ stonecutter parameters {
     properties {
         tags(version, loader)
     }
-
-    constants {
-        match(loader, "fabric" /*, "neoforge"*/)
-    }
 }
 
 publishMods {

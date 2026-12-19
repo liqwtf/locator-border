@@ -1,10 +1,11 @@
 package dev.liqw.locatorborder.mixin;
 
-import dev.liqw.locatorborder.LocatorBorder;
-import dev.liqw.locatorborder.config.LocatorBorderConfigAuto;
-import dev.liqw.locatorborder.util.CardinalDirections;
+import dev.liqw.locatorborder.config.ConfigManager;
+import dev.liqw.locatorborder.config.LocatorBorderConfig;
+import dev.liqw.locatorborder.util.Compass;
 import dev.liqw.locatorborder.util.ScreenBounds;
-import net.minecraft.client.DeltaTracker;
+//? if <26.4
+//import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -28,15 +29,15 @@ public abstract class HudMixin {
 
     @ModifyVariable(method = "nextContextualInfoState", at = @At("STORE"), name = "canShowLocatorInfo")
     public boolean forceLocatorStateOff(boolean canShowLocatorInfo) {
-        if (LocatorBorder.getConfig().enabled) return false;
+        if (ConfigManager.get().general.enabled) return false;
         return canShowLocatorInfo;
     }
 
     @Inject(method = "extractHotbarAndDecorations", at = @At("TAIL"))
-    public void renderLocatorBorder(GuiGraphicsExtractor graphics, /*? if <26.4 {*//*DeltaTracker deltaTracker, *//*? }*/ CallbackInfo ci) {
-        LocatorBorderConfigAuto config = LocatorBorder.getConfig();
+    public void renderLocatorBorder(GuiGraphicsExtractor graphics, /*? if <26.4 {*//*DeltaTracker deltaTracker,*//*? }*/ CallbackInfo ci) {
+        LocatorBorderConfig config = ConfigManager.get();
 
-        if (config.enabled && this.minecraft.player != null && this.minecraft.player.connection.getWaypointManager().hasWaypoints()) {
+        if (config.general.enabled && this.minecraft.player != null && this.minecraft.player.connection.getWaypointManager().hasWaypoints()) {
             if (this.renderer == null) {
                 //~ if <26.2 'LocatorBar' -> 'LocatorBarRenderer'
                 this.renderer = new LocatorBar(this.minecraft);
@@ -47,22 +48,21 @@ public abstract class HudMixin {
     }
 
     @Inject(method = "extractRenderState", at = @At("TAIL"))
-    public void renderCardinalDirections(GuiGraphicsExtractor graphics, /*? if <26.4 {*//*DeltaTracker deltaTracker, *//*? }*/ CallbackInfo ci) {
-        LocatorBorderConfigAuto config = LocatorBorder.getConfig();
+    public void renderCompass(GuiGraphicsExtractor graphics, /*? if <26.4 {*//*DeltaTracker deltaTracker,*//*? }*/ CallbackInfo ci) {
+        LocatorBorderConfig config = ConfigManager.get();
 
         //~ if <26.2 'gui.hud.isHidden()' -> 'options.hideGui'
-        if (!config.enabled || this.minecraft.gui.hud.isHidden() || !config.compass.enabled) return;
+        if (!config.general.enabled || this.minecraft.gui.hud.isHidden() || !config.miscellaneous.compass.enabled) return;
 
         Entity cameraEntity = this.minecraft.getCameraEntity();
         if (cameraEntity == null) return;
 
         float yaw = cameraEntity.getYRot();
+        ScreenBounds bounds = new ScreenBounds(this.minecraft, graphics, config);
+        Font font = this.minecraft.font;
 
-        for (CardinalDirections.Direction point : CardinalDirections.DIRECTIONS) {
-            if (point.isIntercardinal() && !config.compass.intercardinal) continue;
-
-            ScreenBounds bounds = new ScreenBounds(this.minecraft, graphics, config);
-            Font font = this.minecraft.font;
+        for (Compass.Point point : dev.liqw.locatorborder.util.Compass.POINTS) {
+            if (point.ordinal() && !config.miscellaneous.compass.ordinal) continue;
 
             bounds.project(point.angle() - yaw, (g, state) -> {
                 g.centeredText(font, point.label(), 0, -font.lineHeight / 2, state.setAlpha(point.getColor()));

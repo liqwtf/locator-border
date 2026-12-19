@@ -1,8 +1,13 @@
 package dev.liqw.locatorborder.util;
 
-import dev.liqw.locatorborder.config.LocatorBorderConfigAuto;
+import com.mojang.blaze3d.platform.InputConstants;
+import dev.liqw.locatorborder.config.LocatorBorderConfig;
+import dev.liqw.locatorborder.config.LocatorBorderConfig.Peek;
+import dev.liqw.locatorborder.config.LocatorBorderConfig.PlayerOverride;
+import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.world.waypoints.TrackedWaypoint;
 
 import java.util.HashMap;
@@ -11,27 +16,39 @@ import java.util.Map;
 public class ScreenBounds {
     private static final float HOTBAR_WIDTH = 182f + 24f;
     private static final float HOTBAR_FADE_BUFFER = 48f;
-    private static final float FOCAL_ANGLE_THRESHOLD = 15f;
     private static final float ANIMATION_DURATION_MS = 250f;
 
     private static final Map<String, Float> animationStates = new HashMap<>();
 
+    private static String cachedKeyName = null;
+    private static InputConstants.Key cachedKey = InputConstants.UNKNOWN;
+
     private final Minecraft minecraft;
     private final GuiGraphicsExtractor graphics;
-    private final LocatorBorderConfigAuto config;
+    private final LocatorBorderConfig config;
     private TrackedWaypoint waypoint;
 
-    public ScreenBounds(Minecraft minecraft, GuiGraphicsExtractor graphics, LocatorBorderConfigAuto config, TrackedWaypoint waypoint) {
+    public ScreenBounds(Minecraft minecraft, GuiGraphicsExtractor graphics, LocatorBorderConfig config, TrackedWaypoint waypoint) {
         this.minecraft = minecraft;
         this.graphics = graphics;
         this.config = config;
         this.waypoint = waypoint;
     }
 
-    public ScreenBounds(Minecraft minecraft, GuiGraphicsExtractor graphics, LocatorBorderConfigAuto config) {
+    public ScreenBounds(Minecraft minecraft, GuiGraphicsExtractor graphics, LocatorBorderConfig config) {
         this.minecraft = minecraft;
         this.graphics = graphics;
         this.config = config;
+    }
+
+    public static PlayerInfo playerInfo(Minecraft minecraft, TrackedWaypoint waypoint) {
+        if (waypoint == null || minecraft.getConnection() == null) return null;
+        return waypoint.id().left().map(minecraft.getConnection()::getPlayerInfo).orElse(null);
+    }
+
+    public static String playerName(Minecraft minecraft, TrackedWaypoint waypoint) {
+        PlayerInfo info = playerInfo(minecraft, waypoint);
+        return info == null ? null : info.getProfile().name();
     }
 
     private float centerX() {
@@ -64,7 +81,7 @@ public class ScreenBounds {
     private float computeAlpha(float posX, float posY) {
         if (posY <= centerY()) return 1f;
         float dist = Math.abs(posX - centerX()) - HOTBAR_WIDTH / 2f;
-        if (!config.animations) return dist > 0f ? 1f : 0f;
+        if (!config.miscellaneous.animations) return dist > 0f ? 1f : 0f;
 
         return Math.clamp(dist / HOTBAR_FADE_BUFFER, 0f, 1f);
     }
@@ -74,33 +91,48 @@ public class ScreenBounds {
         return t * t * (3f - 2f * t);
     }
 
+    private boolean isPeeking(Point outer, float angle, float width, float height) {
+        Peek peek = config.peek;
+
+        if (peek.hover && isHovering(outer, width, height)) return true;
+        if (peek.focal && Math.abs(angle) < peek.focalAngle / 2f) return true;
+        return peek.keybind && isPeekKeyDown();
+    }
+
+    private boolean isPeekKeyDown() {
+        String name = config.peek.key;
+        if (!name.equals(cachedKeyName)) {
+            cachedKeyName = name;
+            try {
+                cachedKey = InputConstants.getKey(name);
+            } catch (IllegalArgumentException e) {
+                cachedKey = InputConstants.UNKNOWN;
+            }
+        }
+
+        if (cachedKey.getValue() == InputConstants.UNKNOWN.getValue()) return false;
+
+        return InputConstants.isKeyDown(/*? if <26.3 {*//*minecraft.getWindow(),*//*? }*/ cachedKey.getValue());
+    }
+
     public RenderState compute(float angle, float width, float height, float deltaTick) {
         double radians = Math.toRadians(angle);
         float directionX = (float) Math.sin(radians);
         float directionY = (float) -Math.cos(radians);
 
-        Point outer = project(directionX, directionY, config.waypoint.inset);
+        Point outer = project(directionX, directionY, config.general.styling.inset);
 
-        var override = this.waypoint.id().left()
-                .map(minecraft.getConnection()::getPlayerInfo)
-                .map(info -> config.overrideCache.get(info.getProfile().name().toLowerCase()));
+        PlayerOverride override = config.overrideFor(playerName(minecraft, this.waypoint));
+        boolean hidden = override != null && override.hide;
+        boolean alwaysPeek = override != null && override.peek;
 
-        boolean alwaysFocused = this.waypoint != null && override
-                .map(o -> o.alwaysFocused)
-                .orElse(false);
-
-        boolean focused = alwaysFocused || switch (config.waypoint.focus.trigger) {
-            case Hover -> isHovering(outer, width, height);
-            case Focal -> Math.abs(angle) < FOCAL_ANGLE_THRESHOLD;
-            case PlayerList -> minecraft.options.keyPlayerList.isDown();
-            default -> false;
-        };
+        boolean focused = alwaysPeek || isPeeking(outer, angle, width, height);
 
         String key = this.waypoint != null ? this.waypoint.id().toString() : null;
         float currentProgress = key != null ? animationStates.getOrDefault(key, 0.0f) : 0.0f;
         float targetProgress = focused ? 1.0f : 0.0f;
 
-        if (config.animations) {
+        if (config.miscellaneous.animations) {
             float step = (deltaTick * 50f) / ANIMATION_DURATION_MS;
 
             if (focused) {
@@ -115,11 +147,11 @@ public class ScreenBounds {
         if (key != null) animationStates.put(key, currentProgress);
 
         float easedProgress = smoothstep(currentProgress);
-        float animatedInset = config.waypoint.focus.inset * easedProgress;
-        Point position = project(directionX, directionY, config.waypoint.inset + (int) animatedInset);
+        float animatedInset = config.peek.styling.inset * easedProgress;
+        Point position = project(directionX, directionY, config.general.styling.inset + (int) animatedInset);
         float alpha = computeAlpha(position.x, position.y);
 
-        if (override.map(o -> o.hide).orElse(false)) alpha = 0;
+        if (hidden) alpha = 0;
 
         return new RenderState(position.x, position.y, directionX, directionY,
                 centerX(), centerY(), alpha, easedProgress, currentProgress, focused);
@@ -129,7 +161,7 @@ public class ScreenBounds {
         double radians = Math.toRadians(angle);
         float directionX = (float) Math.sin(radians);
         float directionY = (float) -Math.cos(radians);
-        Point position = project(directionX, directionY, config.waypoint.inset);
+        Point position = project(directionX, directionY, config.general.styling.inset);
         float alpha = computeAlpha(position.x, position.y);
 
         return new RenderState(position.x, position.y, directionX, directionY,

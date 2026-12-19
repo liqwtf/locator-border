@@ -8,7 +8,7 @@ plugins {
 }
 
 version = "${property("mod.version")}+${sc.current.version}-fabric"
-base.archivesName = "${sc.properties["mod.id"]}"
+base.archivesName = sc.properties["mod.id"]
 
 repositories {
     fun strictMaven(url: String, alias: String, vararg groups: String) = exclusiveContent {
@@ -111,6 +111,7 @@ tasks {
             register("issues", "mod.issues_url")
             register("loader", "loader_version")
             register("minecraft", "minecraft_version")
+            register("cloth_config", "cloth_config_version")
         }
 
         filesMatching("fabric.mod.json") { expand(properties) }
@@ -169,7 +170,6 @@ publishMods {
         requires("fabric-api", "cloth-config")
         optional("modmenu")
     }
-
 
     if (publish.github) github {
         accessToken = token.github

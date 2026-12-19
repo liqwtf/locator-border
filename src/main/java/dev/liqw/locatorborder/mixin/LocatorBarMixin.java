@@ -1,11 +1,13 @@
 package dev.liqw.locatorborder.mixin;
 
 import dev.liqw.locatorborder.LocatorBorder;
-import dev.liqw.locatorborder.config.LocatorBorderConfigAuto;
+import dev.liqw.locatorborder.config.ConfigManager;
+import dev.liqw.locatorborder.config.LocatorBorderConfig;
 import dev.liqw.locatorborder.util.ScreenBounds;
 import dev.liqw.locatorborder.util.WaypointIcon;
 import net.minecraft.client.Camera;
-import net.minecraft.client.DeltaTracker;
+//? if <26.4
+//import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 //~ if <26.2 'LocatorBar' -> 'LocatorBarRenderer'
@@ -26,10 +28,10 @@ public abstract class LocatorBarMixin {
     @Shadow @Final private Minecraft minecraft;
 
     @Inject(method = "extractRenderState", at = @At("HEAD"), cancellable = true)
-    public void onRender(GuiGraphicsExtractor graphics, /*? if <26.4 {*//*DeltaTracker deltaTracker, *//*? }*/ CallbackInfo ci) {
-        LocatorBorderConfigAuto config = LocatorBorder.getConfig();
+    public void onRender(GuiGraphicsExtractor graphics, /*? if <26.4 {*//*DeltaTracker deltaTracker,*//*? }*/ CallbackInfo ci) {
+        LocatorBorderConfig config = ConfigManager.get();
 
-        if (!config.enabled) return;
+        if (!config.general.enabled) return;
 
         ci.cancel();
 
@@ -44,11 +46,12 @@ public abstract class LocatorBarMixin {
         //~ if <26.4 'graphics.deltaTracker()' -> 'deltaTracker'
         PartialTickSupplier tickSupplier = _ -> graphics.deltaTracker().getGameTimeDeltaPartialTick(!isFrozen);
 
+        WaypointIcon icon = new WaypointIcon(this.minecraft, config);
+
         this.minecraft.player.connection.getWaypointManager().forEachWaypoint(cameraEntity, waypoint -> {
             if (waypoint.id().left().filter(cameraEntity.getUUID()::equals).isPresent()) return;
 
             ScreenBounds bounds = new ScreenBounds(this.minecraft, graphics, config, waypoint);
-            WaypointIcon icon = new WaypointIcon(this.minecraft, config);
             float angle = (float) waypoint.yawAngleToCamera(level, camera, tickSupplier);
             int size = icon.getBaseSize(waypoint, cameraEntity);
 
@@ -59,7 +62,7 @@ public abstract class LocatorBarMixin {
     }
 
     @Inject(method = "extractBackground", at = @At("HEAD"), cancellable = true)
-    public void onRenderBackground(GuiGraphicsExtractor graphics, /*? if <26.4 {*//*DeltaTracker deltaTracker, *//*? }*/ CallbackInfo ci) {
-        if (LocatorBorder.getConfig().enabled) ci.cancel();
+    public void onRenderBackground(GuiGraphicsExtractor graphics, /*? if <26.4 {*//*DeltaTracker deltaTracker,*//*? }*/ CallbackInfo ci) {
+        if (LocatorBorder.getConfig().general.enabled) ci.cancel();
     }
 }

@@ -1,64 +1,122 @@
-text.autoconfig.locator-border:
-  title: "Locator Border Configuration"
-  category:
-    default: "General"
-    overrides: "Overrides"
-    miscellaneous: "Miscellaneous"
-  option:
-    enabled: "Enabled"
-    enabled.@Tooltip: "Master switch for all mod features"
-    waypoint:
-      .: "Waypoint"
-      inset: "Inset"
-      inset.@Tooltip: "Distance between waypoints and the edge of the screen"
-      color: "Color"
-      color.@Tooltip: "Decides the color of the waypoint"
-      arrows: "Direction Arrows"
-      arrows.@Tooltip: "Shows if the player is above or below your view"
-      playerFace:
+locator-border:
+  config:
+    title: "Locator Border Configuration"
+    category:
+      general: "General"
+      peek: "Peek"
+      overrides: "Overrides"
+      miscellaneous: "Miscellaneous"
+    enabled:
+      .: "Master Toggle"
+      tooltip: "Turn on/off the mod"
+      state:
+        enabled:
+          - { text: "Enabled", color: "green" }
+        disabled:
+          - { text: "Disabled", color: "red" }
+    styling:
+      .: "Styling"
+      inset:
+        .: "Waypoint Inset"
+        tooltip: "How far in the edge the waypoint is drawn"
+      color:
+        .: "Color"
+       # tooltip: "When \"Render Player Faces\" is enabled, this sets the border color"
+      playerFaces:
         .: "Render Player Faces"
-        enabled: "Enabled"
-        enabled.@Tooltip: "Render waypoint icons as player heads"
-        distanceScale: "Distance Scale"
-        distanceScale.@Tooltip: "Whether to scale player heads with distance"
+        enabled:
+          .: "Enabled"
+          tooltip: "Draw waypoints as the player's face"
+        distanceScale:
+          .: "Scale with Distance"
+          tooltip: "If the waypoint should become smaller the further away the player is"
         outline:
           .: "Outline"
           style: "Style"
-          style.@Tooltip: "How the border around player face icons is drawn"
-          color: "Color"
-          color.@Tooltip: "Decides the color of the outline"
-      focus:
-        .: "Focus"
-        trigger: "Trigger"
-        trigger.@Tooltip: "What action causes a waypoint to be focused"
-        scale: "Scale"
-        scale.@Tooltip: "Waypoint size when focused"
-        inset: "Inset"
-        inset.@Tooltip: "Additional inset from the edge when focused"
-        labels:
-          .: "Labels"
-          name: "Display Player Name"
-          name.@Tooltip: "Show player's username next to their waypoint"
-          distance: "Display Distance"
-          distance.@Tooltip: "Show the distance to the waypoint"
-    overrides: "Player Overrides"
-    PlayerSpecificConfig:
-      .: "Override Entry"
-      name: "Player Name"
-      override:
-        .: "Override"
-        color: "Color"
-        color.@Tooltip: "Decides the color of the waypoint/outline"
-        alwaysFocused: "Always Focused"
-        alwaysFocused.@Tooltip: "Makes a waypoint focused regardless if the focus condition is met"
+          color:
+            .: "Color"
+            custom: "Custom Color"
+    peek:
+      hover: "Hover"
+      focal:
+        .: "Focal"
+        angle: "Field of View"
+      keybind:
+        .: "Keybind"
+        key: "Key"
+      styling:
+        .: "Styling"
+        inset:
+          .: "Inset"
+          tooltip: "Additional inset when peeking a waypoint"
+        scale:
+          .: "Scale"
+          tooltip: "Scale waypoint when peeking"
+      labels:
+        .: "Labels"
+        names: "Player Names"
+        color:
+          .: "Color"
+          custom: "Custom Color"
+        distance:
+          .: "Display Distance"
+          tooltip: "Show how far away the player is"
+    overrides:
+      .: "Per-player Overrides"
+      entry:
+        .: "Override Entry"
+        name:
+          .: "Player Name"
+          empty: "Player Name can't be empty"
         hide: "Hide"
-        hide.@Tooltip: "Prevents the waypoint from rendering"
-    compass:
-      .: "Cardinal Directions"
-      enabled: "Enabled"
-      enabled.@Tooltip: "Render cardinal directions (N, S, E, W)"
-      intercardinal: "Intercardinal"
-      intercardinal.@Tooltip: "Render intercardinal directions (NE, SE, SW, NW)"
-    forceWaypoints: "Force Waypoints"
-    forceWaypoints.@Tooltip: "Render waypoints (only players within distance) even if the server has the locator bar disabled"
-    animations: "Enable Animations"
+        peek: "Always Peek"
+        color:
+          .: "Color"
+          custom: "Custom Color"
+    miscellaneous:
+      compass:
+        .: "Compass"
+        enabled:
+          .: "Enabled"
+          tooltip: "Show compass directions (N, E, S, W) around the screen"
+        highlight: "Highlight North"
+        ordinal:
+          .: "Ordinal"
+          tooltip: "Also shows ordinal directions (NE, SE, SW, and NW)"
+      forceWaypoints:
+        .: "Force Waypoints"
+        tooltip.$:
+          - "Show waypoints even if the server has the locator bar disabled"
+          - "Use at own risk"
+      hideOffline:
+        .: "Hide Offline"
+        tooltip.$:
+          - "Hides waypoints with no real player attached to it"
+          - "Useful for hiding NPCs on servers"
+      animations: "Enable Animations"
+
+    enum:
+      color:
+        waypoint:
+          waypoint: "Waypoint"
+          team: "Team"
+        outline:
+          custom: "Custom"
+          waypoint: "Waypoint"
+          team: "Team"
+        label:
+          custom: "Custom"
+          inherit: "Inherit"
+          waypoint: "Waypoint"
+          team: "Team"
+        override:
+          inherit: "Inherit"
+          custom: "Custom"
+          waypoint: "Waypoint"
+          team: "Team"
+      style:
+        outline:
+          border: "Border"
+          shadow: "Shadow"
+          none:
+            - { text: "None", color: "red" }
