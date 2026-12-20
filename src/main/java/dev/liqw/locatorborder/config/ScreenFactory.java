@@ -25,10 +25,8 @@ import java.util.Optional;
 import java.util.function.Consumer;
 
 public final class ScreenFactory {
-    private static final String TRANSLATION_PREFIX = LocatorBorder.MOD_ID + ".config.";
+    private static final String TRANSLATION_PREFIX = LocatorBorder.PREFIX + ".config.";
     private static final PlayerOverride DEFAULT_OVERRIDE = new PlayerOverride();
-
-    private ScreenFactory() {}
 
     public static Screen create(Screen parent) {
         LocatorBorderConfig config = LocatorBorder.getConfig();

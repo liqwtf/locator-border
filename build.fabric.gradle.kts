@@ -10,33 +10,6 @@ plugins {
 version = "${property("mod.version")}+${sc.current.version}-fabric"
 base.archivesName = sc.properties["mod.id"]
 
-repositories {
-    fun strictMaven(url: String, alias: String, vararg groups: String) = exclusiveContent {
-        forRepository { maven(url) { name = alias } }
-        filter { groups.forEach(::includeGroup) }
-    }
-
-    strictMaven("https://api.modrinth.com/maven", "Modrinth", "maven.modrinth")
-
-    maven("https://maven.shedaniel.me") { name = "shedaniel" }
-    maven("https://maven.terraformersmc.com/releases") { name = "Terraformers" }
-}
-
-dependencies {
-    fun fapi(vararg modules: String) {
-        for (it in modules) modImplementation(fabricApi.module(it, sc.properties["fabric_api_version"]))
-    }
-
-    minecraft("com.mojang:minecraft:${sc.current.version}")
-    loomx.applyMojangMappings()
-
-    modImplementation("net.fabricmc:fabric-loader:${property("loader_version")}")
-    fapi("fabric-lifecycle-events-v1", "fabric-resource-loader-v0", "fabric-content-registries-v0")
-
-    modImplementation("me.shedaniel.cloth:cloth-config-fabric:${property("cloth_config_version")}")
-    modImplementation("com.terraformersmc:modmenu:${property("mod_menu_version")}")
-}
-
 val requiredJava: JavaVersion = when {
     sc.current.parsed >= "26.1" -> JavaVersion.VERSION_25
     sc.current.parsed >= "1.20.5" -> JavaVersion.VERSION_21
@@ -45,7 +18,6 @@ val requiredJava: JavaVersion = when {
     else -> JavaVersion.VERSION_1_8
 }
 
-// This can be used for publishing on Modrinth and Curseforge
 val compatibleVersions: List<String> = sc.properties.rawOrNull("publish_versions")
     ?.asList().orEmpty().map { it.toString() }
 
@@ -76,6 +48,33 @@ fletchingTable {
     }
 
     lang.configure(sourceSets.main) {}
+}
+
+repositories {
+    fun strictMaven(url: String, alias: String, vararg groups: String) = exclusiveContent {
+        forRepository { maven(url) { name = alias } }
+        filter { groups.forEach(::includeGroup) }
+    }
+
+    strictMaven("https://api.modrinth.com/maven", "Modrinth", "maven.modrinth")
+
+    maven("https://maven.shedaniel.me") { name = "shedaniel" }
+    maven("https://maven.terraformersmc.com/releases") { name = "Terraformers" }
+}
+
+dependencies {
+    fun fapi(vararg modules: String) {
+        for (it in modules) modImplementation(fabricApi.module(it, sc.properties["fabric_api_version"]))
+    }
+
+    minecraft("com.mojang:minecraft:${sc.current.version}")
+    loomx.applyMojangMappings()
+
+    modImplementation("net.fabricmc:fabric-loader:${property("loader_version")}")
+    fapi("fabric-lifecycle-events-v1", "fabric-resource-loader-v0", "fabric-content-registries-v0")
+
+    modImplementation("me.shedaniel.cloth:cloth-config-fabric:${property("cloth_config_version")}")
+    modImplementation("com.terraformersmc:modmenu:${property("mod_menu_version")}")
 }
 
 java {
@@ -116,7 +115,7 @@ tasks {
 
         filesMatching("fabric.mod.json") { expand(properties) }
 
-        exclude("META-INF/neoforge.mods.toml")
+        exclude("META-INF/neoforge.mods.toml", "assets/locator-border/banner.png")
     }
 
     register<Copy>("buildAndCollect") {
@@ -132,19 +131,16 @@ publishMods {
     val publish = object {
         val modrinth: Boolean = sc.properties.getAs("publish.modrinth")
         val curseforge: Boolean = sc.properties.getAs("publish.curseforge")
-        val github: Boolean = sc.properties.getAs("publish.github")
     }
 
     val token = object {
         val modrinth = env.fetchOrNull("MODRINTH_TOKEN")
         val curseforge = env.fetchOrNull("CURSEFORGE_TOKEN")
-        val github = env.fetchOrNull("GITHUB_TOKEN")
     }
 
     dryRun = sc.properties.getAs<Boolean>("publish.dry_run")
             || (publish.modrinth && token.modrinth == null)
             || (publish.curseforge && token.curseforge == null)
-            || (publish.github && token.github == null)
 
     type = ReleaseType.of(sc.properties["publish.status"])
     file = loomx.modJar.flatMap { it.archiveFile }
@@ -169,10 +165,5 @@ publishMods {
         client = true
         requires("fabric-api", "cloth-config")
         optional("modmenu")
-    }
-
-    if (publish.github) github {
-        accessToken = token.github
-        parent(rootProject.tasks.named("publishGithub"))
     }
 }

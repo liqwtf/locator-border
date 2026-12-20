@@ -17,6 +17,20 @@ stonecutter parameters {
     properties {
         tags(version, loader)
     }
+
+    constants {
+        match(loader, "fabric", "neoforge")
+    }
+
+    swaps["id"] = " \"${properties["mod.id"]}\";"
+}
+
+stonecutter tasks {
+    val ordering = versionComparator
+        .thenComparingInt { if (it.metadata.project.endsWith("fabric")) 1 else 0 }
+
+    order("publishModrinth", ordering)
+    order("publishCurseforge", ordering)
 }
 
 publishMods {
@@ -35,12 +49,4 @@ publishMods {
         allowEmptyFiles = true
         accessToken = token
     }
-}
-
-stonecutter tasks {
-    val ordering = versionComparator
-        .thenComparingInt { if (it.metadata.project.endsWith("fabric")) 1 else 0 }
-
-    order("publishModrinth", ordering)
-    order("publishCurseforge", ordering)
 }

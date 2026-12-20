@@ -1,5 +1,6 @@
 package dev.liqw.locatorborder.config;
 
+/*? if fabric {*/
 import com.terraformersmc.modmenu.api.ConfigScreenFactory;
 import com.terraformersmc.modmenu.api.ModMenuApi;
 import dev.kikugie.fletching_table.fabric.Entrypoint;
@@ -11,3 +12,4 @@ public class ModMenuIntegration implements ModMenuApi {
         return ScreenFactory::create;
     }
 }
+/*?}*/

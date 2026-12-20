@@ -1,4 +1,1 @@
-- Updated config menu
-  - New options
-  - Disable unavailable options
-  - More customization
+- Port to NeoForge *that actually works!!*

@@ -33,6 +33,7 @@ public abstract class HudMixin {
         return canShowLocatorInfo;
     }
 
+    //~ if neoforge 'extractHotbarAndDecorations' -> 'extractHotbar'
     @Inject(method = "extractHotbarAndDecorations", at = @At("TAIL"))
     public void renderLocatorBorder(GuiGraphicsExtractor graphics, /*? if <26.4 {*//*DeltaTracker deltaTracker,*//*? }*/ CallbackInfo ci) {
         LocatorBorderConfig config = ConfigManager.get();

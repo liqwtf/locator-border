@@ -1,5 +1,6 @@
 package dev.liqw.locatorborder;
 
+/*? if fabric {*/
 import dev.kikugie.fletching_table.fabric.Entrypoint;
 import net.fabricmc.api.ClientModInitializer;
 
@@ -10,3 +11,4 @@ public class LocatorBorderFabric implements ClientModInitializer {
         LocatorBorder.initialize();
     }
 }
+/*? }*/

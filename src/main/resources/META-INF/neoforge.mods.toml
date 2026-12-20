@@ -1,22 +1,23 @@
 modLoader="javafml"
 loaderVersion="[1,)"
 
-issueTrackerUrl = "${issues}"
+issueTrackerURL = "${issues}"
 license = "MIT"
 
 [[mods]]
-displayName = "Locator Border"
-modId = "locator_border"
+displayName = "${name}"
+modId = "${id}"
 description = "${description}"
 version = "${version}"
 authors = "liqw"
 
-logoFile = "assets/locator-border/icon.png"
+iconFile = "assets/locator-border/icon.png"
+bannerFile= "assets/locator-border/banner.png"
 
-[[mixings]]
+[[mixins]]
 config = "locator-border.mixins.json"
 
-[[dependencies.locator_border]]
+[[dependencies.${id}]]
 modId = "minecraft"
 type = "required"
 versionRange = "${minecraft}"
